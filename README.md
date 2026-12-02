@@ -27,15 +27,59 @@ source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install --upgrade pip
 pip install -r requirements.txt
 
+# Download UCI dataset 17 (or place your Kaggle CSV at data/data.csv)
+pip install -r requirements-data.txt
+python download_data.py
+
 # Run the full pipeline
 python main.py
 ```
+
+```bash
 # Use the ready conda environment
 conda env create -f environment.yml
 conda activate hybrid_lstm
+pip install -r requirements-data.txt
+python download_data.py
 python main.py
+```
 
-All outputs (models, figures, reports) will be saved under `outputs/`.
+Each run is saved separately under `outputs/runs/<UTC timestamp>/`, including
+models, figures, reports, configuration, and a reproducibility manifest.
+Existing files directly under `outputs/` are historical artifacts; they are not
+regenerated or validated by this update. Custom configurations can be passed
+with `python main.py --config path/to/config.yaml`. Paths in the configuration
+are relative to the working directory. `paths.outputs_dir` controls the run
+root; model, report, and figure folders are created inside each run (the older
+`model_dir`, `reports_dir`, and `figures_dir` settings are no longer used).
+
+See [data setup](data/README.md) for the exact Kaggle/UCI schema and provenance.
+
+## Saved models and prediction
+
+Every successful training run saves `models/model.keras`, `models/scaler.joblib`,
+and `models/schema.json` with the selected feature order, labels, and threshold.
+Predict from a CSV or spreadsheet using that run's bundle:
+
+```bash
+python predict.py --bundle outputs/runs/<run-id>/models --input data/data.csv --output predictions.csv
+```
+
+The output contains `probability_positive` (malignant with the default labels)
+and `prediction`, in input row order. Input can include extra columns; all saved
+model features must be present with the same units and meaning used in training.
+Only load bundles you created or trust: the scaler uses joblib serialization.
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest -q
+```
+
+Tests use synthetic data without network access and cover preprocessing,
+feature-importance alignment, UCI column mapping, split isolation, and a small
+training/save/reload/prediction run. They do not reproduce the article's results.
 
 ---
 
@@ -48,7 +92,8 @@ All outputs (models, figures, reports) will be saved under `outputs/`.
 ├── requirements.txt
 ├── .gitignore
 ├── data/
-│   └── Cancer_Data.xls
+│   ├── README.md
+│   └── data.csv                 # downloaded locally, not committed
 ├── src/
 │   ├── load_data.py
 │   ├── preprocess.py
@@ -57,7 +102,9 @@ All outputs (models, figures, reports) will be saved under `outputs/`.
 │   ├── plots.py
 │   └── models/
 │       └── lstm_model.py
-└── outputs/
+└── outputs/runs/<run-id>/
+    ├── config.yaml
+    ├── manifest.json
     ├── figures/
     ├── models/
     └── reports/
@@ -68,14 +115,33 @@ All outputs (models, figures, reports) will be saved under `outputs/`.
 ## Reproducibility Notes
 
 - SMOTE is applied **only** on the training split to avoid leakage.
-- Feature scaling is fitted on train and applied to both train/test.
+- A separate validation set is held out before feature selection, scaling, and
+  SMOTE. Early stopping uses those original validation rows.
+- Feature selection and scaling are fitted on train only and applied to validation/test.
+- Python, NumPy, and TensorFlow random generators are seeded together; TensorFlow
+  deterministic operations are enabled. Identical results across different
+  hardware or dependency versions are not guaranteed.
+- Each manifest records the input file checksum, zero-based row positions for
+  each split, full configuration, installed packages, Python version, Git commit,
+  and working-tree status. Keep the exact input file with the run.
 - Feature names are preserved throughout for correct plotting and explanations.
 - SHAP uses a KernelExplainer on a small background sample to keep runtime reasonable on CPUs.
 - LIME uses `LimeTabularExplainer` with consistent feature names and classes.
+- Set `explainability.enabled: false` for a faster run without explanations.
+  Explanation failures are recorded in the run manifest.
+- The validation correction and updated dependencies can change measured results;
+  this implementation is not a claim of reproducing the archived release's metrics.
 
 ---
 ## Data set source
--https://www.kaggle.com/datasets/uciml/breast-cancer-wisconsin-data
+
+The study's data was downloaded from [Kaggle](https://www.kaggle.com/datasets/uciml/breast-cancer-wisconsin-data).
+An alternative is [UCI Breast Cancer Wisconsin (Diagnostic), dataset 17](https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic),
+retrieved by the optional downloader using the official [ucimlrepo client](https://github.com/uci-ml-repo/ucimlrepo).
+Dataset files are not bundled with this repository. Users obtain their own copy
+from the source; downloaded data stays outside version control. UCI lists its
+distribution under CC BY 4.0. See [data availability, attribution, and licensing](data/README.md#data-availability-and-licensing)
+for the dataset citation and the distinction from the MIT code license.
 
 ## Cite this repository and article
 

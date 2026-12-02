@@ -1,10 +1,7 @@
 # Configuration for Hybrid 3-Tier LSTM (Breast Cancer) pipeline
 paths:
   data_file: "data/data.csv"
-  outputs_dir: "outputs"
-  model_dir: "outputs/models"
-  reports_dir: "outputs/reports"
-  figures_dir: "outputs/figures"
+  outputs_dir: "outputs"  # Each execution creates an isolated runs/<timestamp> directory.
 
 seed: 42
 
@@ -41,10 +38,11 @@ lstm:
 training:
   batch_size: 32
   epochs: 20
-  validation_split: 0.2
+  validation_split: 0.2  # Fraction of the non-test data, split before fitting or SMOTE.
   early_stopping_patience: 10
 
 explainability:
+  enabled: true
   shap:
     sample_size_background: 100
     sample_size_explain: 50

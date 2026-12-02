@@ -12,9 +12,13 @@ def drop_unnecessary(df: pd.DataFrame, drop_cols: List[str]) -> pd.DataFrame:
 
 def encode_target(df: pd.DataFrame, target_col: str, pos_label: str = "M", neg_label: str = "B") -> pd.DataFrame:
     df = df.copy()
-    if df[target_col].dtype == object:
+    if target_col not in df:
+        raise ValueError(f"Missing target column: {target_col}")
+    if not pd.api.types.is_numeric_dtype(df[target_col]):
         mapping = {pos_label: 1, neg_label: 0}
         df[target_col] = df[target_col].map(mapping)
+    if df[target_col].isna().any() or not df[target_col].isin([0, 1]).all():
+        raise ValueError("Target must contain only the configured labels or binary 0/1 values")
     return df
 
 def split_data(
@@ -43,7 +47,7 @@ def feature_selection_dt(
     feature_names_sorted = X_train.columns[feature_order]
     if top_k is not None:
         feature_names_sorted = feature_names_sorted[:top_k]
-    return list(feature_names_sorted), importances
+    return list(feature_names_sorted), importances[feature_order][:len(feature_names_sorted)]
 
 def scale_features(
     X_train: pd.DataFrame,
