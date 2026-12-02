@@ -13,7 +13,7 @@ This repository contains a **reproducible, modular pipeline** for tumor classifi
 - Reproducible configs via `config.yaml`
 - One‑command run via `python main.py`
 
-> **Note**: You need Python 3.10+ and a working TensorFlow environment. GPU is recommended but not required.
+> **Note**: You need Python 3.12+ and a working TensorFlow environment. GPU is recommended but not required.
 
 ---
 
