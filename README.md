@@ -15,6 +15,12 @@ This repository contains a **reproducible, modular pipeline** for tumor classifi
 
 > **Note**: You need Python 3.12+ and a working TensorFlow environment. GPU is recommended but not required.
 
+> **Result variation and reproducibility:** Reconstructed runs show variation
+> across initializations, dependency environments, feature selection, and
+> validation procedures. See [VARIATIONS.md](VARIATIONS.md) for measured ranges,
+> known historical issues, and unresolved manuscript/artifact discrepancies.
+> These are observed ranges, not guaranteed bounds for future runs.
+
 ---
 
 ## Quickstart
